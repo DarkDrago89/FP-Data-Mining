@@ -1,0 +1,38 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter & OS metadata
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.env
+
+# Raw datasets, processed artifacts, and trained weights
+data/
+artifacts/
+results/
+models/
+*.csv
+*.parquet
+*.npy
+*.npz
+*.pt
+*.pth
+*.pkl
+*.joblib
+*.h5
