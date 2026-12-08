@@ -60,6 +60,7 @@ def test_02_timestamp_disambiguation_edt_to_utc() -> None:
             "10/30/2023 10:00:00 AM",  # Same moment in mm/dd format
             "01/11/2023 09:00:00 AM",  # Nov 1 09:00 EDT (must NOT become Jan 11!)
             "11/01/2023 09:00:00 AM",  # Same moment in mm/dd format
+            "2023-01-11 09:00:00",     # Kaggle v7 swapped ISO yyyy-dd-mm -> Nov 1 09:00 EDT
             "03/11/2023 23:30:00.250000",  # Sub-second precision check
         ]
     )
@@ -73,8 +74,9 @@ def test_02_timestamp_disambiguation_edt_to_utc() -> None:
     np.testing.assert_allclose(epochs.iloc[1], expected_oct30, rtol=0, atol=1e-6)
     np.testing.assert_allclose(epochs.iloc[2], expected_nov01, rtol=0, atol=1e-6)
     np.testing.assert_allclose(epochs.iloc[3], expected_nov01, rtol=0, atol=1e-6)
+    np.testing.assert_allclose(epochs.iloc[4], expected_nov01, rtol=0, atol=1e-6)
     # Sub-second microsecond precision preserved in float64
-    assert abs((epochs.iloc[4] - np.floor(epochs.iloc[4])) - 0.25) < 1e-5
+    assert abs((epochs.iloc[5] - np.floor(epochs.iloc[5])) - 0.25) < 1e-5
 
 
 def test_03_inf_handling_constant_drop_and_deferred_imputation(

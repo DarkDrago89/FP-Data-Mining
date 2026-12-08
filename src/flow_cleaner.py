@@ -82,6 +82,10 @@ _CANDIDATE_DATE_FORMATS = (
     # Standard ISO formats (yyyy-mm-dd)
     "%Y-%m-%d %H:%M:%S",
     "%Y-%m-%d %H:%M:%S.%f",
+    # Swapped ISO formats (yyyy-dd-mm) — in ACI-IoT-2023 v7, Nov 1-3 appear as
+    # '2023-01-11', '2023-02-11', '2023-03-11' due to upstream dd/mm -> mm/dd serialization
+    "%Y-%d-%m %H:%M:%S",
+    "%Y-%d-%m %H:%M:%S.%f",
 )
 
 
