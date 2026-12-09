@@ -36,3 +36,15 @@ models/
 *.pkl
 *.joblib
 *.h5
+
+# Kerja lokal (tidak perlu di repo tim)
+# Pipeline lama pra-02_preprocessing (sudah digantikan notebook 02 tim)
+notebooks/00_make_dev_sample.*
+notebooks/01_preprocessing.*
+src/data_loader.py
+docs/P0_FINDINGS.md
+docs/PREPROCESSING_RESULTS.md
+# Salinan .py (py:percent) dari notebook — repo tim memakai .ipynb
+notebooks/*.py
+# Runner notebook lokal (di Kaggle pakai Save & Run All)
+tools/
