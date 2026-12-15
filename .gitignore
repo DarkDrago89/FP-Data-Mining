@@ -27,6 +27,10 @@ data/
 artifacts/
 results/
 models/
+pcap/
+*.pcap
+*.pcapng
+*.cap
 *.csv
 *.parquet
 *.npy

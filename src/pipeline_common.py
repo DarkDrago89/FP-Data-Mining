@@ -82,11 +82,21 @@ class FlowFeatureEngineer(BaseEstimator, TransformerMixin):
         "oof_fold", "bytestack_subsplit",
     }
 
-    def __init__(self, include_connection_type=False, dst_port_mode="domain", top_k_ports=15, skew_threshold=2.0):
+    IDLE_TIMESTAMP_BUG_COLS = {"idle mean", "idle std", "idle max", "idle min"}
+
+    def __init__(
+        self,
+        include_connection_type=False,
+        dst_port_mode="domain",
+        top_k_ports=15,
+        skew_threshold=2.0,
+        drop_idle_timestamp_bug=False,
+    ):
         self.include_connection_type = include_connection_type
         self.dst_port_mode = dst_port_mode
         self.top_k_ports = top_k_ports
         self.skew_threshold = skew_threshold
+        self.drop_idle_timestamp_bug = drop_idle_timestamp_bug
 
     def _normalize_protocol(self, s):
         vals = s.astype(str).str.strip().str.lower().str.replace(r"\.0$", "", regex=True)
@@ -100,6 +110,8 @@ class FlowFeatureEngineer(BaseEstimator, TransformerMixin):
         conn_col = resolve_column_name(cols, ["Connection Type", "Connection_Type"])
         if is_fit:
             skip = {c for c in cols if c.strip().lower() in self.NON_FEATURE_EXACT}
+            if getattr(self, "drop_idle_timestamp_bug", False):
+                skip |= {c for c in cols if c.strip().lower() in self.IDLE_TIMESTAMP_BUG_COLS}
             skip |= {c for c in [proto_col, dstport_col, conn_col] if c is not None}
             self.base_numeric_cols_ = [c for c in cols if c not in skip and pd.api.types.is_numeric_dtype(df[c])]
             self.proto_col_, self.dstport_col_, self.conn_col_ = proto_col, dstport_col, conn_col

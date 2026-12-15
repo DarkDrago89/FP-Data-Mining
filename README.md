@@ -540,7 +540,27 @@ streamlit run app/app.py
 
 ---
 
-## 8. Daftar Referensi
+## 8. Ringkasan Hasil Akhir (Evaluasi Test Set Pra-Registrasi S6)
+
+Evaluasi final dilakukan **satu kali** pada *Test Set* terkunci (`176.274` flow, `55.211` paket; `Track A = 5.506` flow ber-payload) dengan protokol pra-registrasi ([docs/S6.md](docs/S6.md)). Karena `ARP Spoofing` hanya memiliki 1 sampel di validasi/test, peringkat utama memakai **Macro-F1 robust** (kelas dengan ≥ 10 sampel) berdampingan dengan Macro-F1 12 kelas:
+
+| Sistem | Track | Macro-F1 Robust | Macro-F1 12 Kelas | Benign FPR | Serangan → Benign | Latensi 1-Flow (p50) | Ukuran Artefak |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **LightGBM Tunggal (S3)** | Track B (Full) | **0,9912** | 0,9086 | 0,51% | 86 | **0,95 ms** | **4,8 MB** |
+| **$h_{\text{flow}}$ Stacking LR (S4)** | Track B (Full) | 0,9909 | 0,9084 | 0,50% | **70** | 33,8 ms | 26,9 MB |
+| **MultiFusion-IDS `S5-H1` (Utama)** | Track B (Full) | 0,9909 | 0,9084 | 0,50% | 71 | 38,7 ms | 45,9 MB |
+| **Late Fusion `S5-L2` ($\alpha=0{,}59$)** | Track A (Linked) | **0,9968** | 0,9852 | **0,03%** | 5 | — | — |
+| **Flow-Only `S5-0A`** | Track A (Linked) | 0,9941 | 0,9831 | 0,06% | 5 | — | — |
+| **Payload-Only `S5-0B`** | Track A (Linked) | 0,9386 | 0,7717 | 0,25% | 30 | — | — |
+
+**Temuan Kunci Proyek:**
+- **Granularitas (`S6-A`):** Macro-F1 5 kategori mencapai **0,9987** dengan **0 kesalahan intra-kategori** dan **0 kesalahan antar-kategori serangan** — seluruh kesalahan merupakan kebingungan `Benign ↔ Serangan`.
+- **Signifikansi Statistik:** Stacking Flow ($h_{\text{flow}}$) unggul signifikan atas LightGBM tunggal secara per-sampel (**52 vs 31 flow**, McNemar $p = 0{,}028$) dan memangkas serangan lolos (`86 → 70`), sedangkan fusi multimodal di Test setara dengan Flow-only ($p = 1{,}00$) karena cabang Flow telah mencapai ~99,9% pada subset ber-payload.
+- **Explainability (`S6-B`) & Deployment (`S6-C`):** TreeSHAP mengonfirmasi pendorong domain (`SYN Flag Count` → SYN Flood, `dstport_top_80` + `Idle Max` → Slowloris, `dstport_top_53` → DNS Flood, `dstport_top_22` → Dictionary Attack). Untuk *edge deployment* cepat, LightGBM tunggal (`0,95 ms`, `4,8 MB`) paling efisien; keduanya dapat dicoba interaktif melalui `streamlit run app/app.py`.
+
+---
+
+## 9. Daftar Referensi
 
 1. **E. A. Nack, M. C. McKenzie, and N. D. Bastian**, *"ACI-IoT-2023: A Robust Dataset for Internet of Things Network Security Analysis,"* in *Proc. IEEE Military Communications Conference (MILCOM)*, 2024, doi: [10.1109/MILCOM61039.2024.10773916](https://ieeexplore.ieee.org/document/10773916).
 2. **Y. A. Farrukh, I. Khan, S. Wali, D. Bierbrauer, J. A. Pavlik, and N. D. Bastian**, *"Payload-Byte: A Tool for Extracting and Labeling Packet Capture Files of Modern Network Intrusion Detection Datasets,"* in *Proc. IEEE/ACM International Conference on Big Data Computing, Applications and Technologies (BDCAT)*, Dec. 2022, pp. 58–67, doi: [10.1109/BDCAT56447.2022.00015](https://ieeexplore.ieee.org/document/10062281).
