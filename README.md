@@ -540,23 +540,25 @@ streamlit run app/app.py
 
 ---
 
-## 8. Ringkasan Hasil Akhir (Evaluasi Test Set Pra-Registrasi S6)
+## 8. Ringkasan Hasil Akhir (Evaluasi Test Set Pra-Registrasi S6 — Pipeline Modular)
 
-Evaluasi final dilakukan **satu kali** pada *Test Set* terkunci (`176.274` flow, `55.211` paket; `Track A = 5.506` flow ber-payload) dengan protokol pra-registrasi ([docs/S6.md](docs/S6.md)). Karena `ARP Spoofing` hanya memiliki 1 sampel di validasi/test, peringkat utama memakai **Macro-F1 robust** (kelas dengan ≥ 10 sampel) berdampingan dengan Macro-F1 12 kelas:
+Evaluasi final dilakukan **satu kali** pada *Test Set* terkunci (`176.274` flow, `55.211` paket; `Track A = 5.506` flow ber-payload) dengan protokol pra-registrasi ([docs/S6.md](docs/S6.md)). Karena `ARP Spoofing` hanya memiliki 1 sampel di validasi/test, peringkat utama memakai **Macro-F1 robust** (kelas dengan $\ge 10$ sampel) berdampingan dengan Macro-F1 12 kelas:
 
 | Sistem | Track | Macro-F1 Robust | Macro-F1 12 Kelas | Benign FPR | Serangan → Benign | Latensi 1-Flow (p50) | Ukuran Artefak |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **LightGBM Tunggal (S3)** | Track B (Full) | **0,9912** | 0,9086 | 0,51% | 86 | **0,95 ms** | **4,8 MB** |
-| **$h_{\text{flow}}$ Stacking LR (S4)** | Track B (Full) | 0,9909 | 0,9084 | 0,50% | **70** | 33,8 ms | 26,9 MB |
-| **MultiFusion-IDS `S5-H1` (Utama)** | Track B (Full) | 0,9909 | 0,9084 | 0,50% | 71 | 38,7 ms | 45,9 MB |
-| **Late Fusion `S5-L2` ($\alpha=0{,}59$)** | Track A (Linked) | **0,9968** | 0,9852 | **0,03%** | 5 | — | — |
-| **Flow-Only `S5-0A`** | Track A (Linked) | 0,9941 | 0,9831 | 0,06% | 5 | — | — |
-| **Payload-Only `S5-0B`** | Track A (Linked) | 0,9386 | 0,7717 | 0,25% | 30 | — | — |
+| **LightGBM Tunggal (S3)** | Track B (Full) | 0,9909 | 0,9083 | 0,52% | **80** | **1,13 ms** | **38,36 MB** *(bundle S3)* |
+| **$h_{\text{flow}}$ Stacking LR Set A (S4)** | Track B (Full) | 0,9902 | 0,9077 | **0,46%** | 109 | 20,89 ms | 39,45 MB |
+| **Early Fusion `S5-E2` (Tanpa Routing)** | Track B (Full) | **0,9913** | **0,9087** | 0,50% | 82 | — | — |
+| **MultiFusion-IDS `S5-H1` (Utama)** | Track B (Full) | 0,9902 | 0,9077 | 0,47% | 110 | 27,16 ms | 49,16 MB |
+| **Flow-Only `S5-0A`** | Track A (Linked) | **0,9969** | **0,9976** | **0,03%** | **3** | — | — |
+| **Late Fusion `S5-L2` ($\alpha=0{,}64$)** | Track A (Linked) | **0,9969** | **0,9976** | **0,03%** | 4 | — | — |
+| **MultiFusion-IDS `S5-H1` / `S5-E2` (Utama)** | Track A (Linked) | 0,9942 | 0,9832 | 0,06% | 4 | — | — |
+| **Payload-Only `S5-0B`** | Track A (Linked) | 0,9423 | 0,7745 | 0,25% | 29 | — | — |
 
 **Temuan Kunci Proyek:**
-- **Granularitas (`S6-A`):** Macro-F1 5 kategori mencapai **0,9987** dengan **0 kesalahan intra-kategori** dan **0 kesalahan antar-kategori serangan** — seluruh kesalahan merupakan kebingungan `Benign ↔ Serangan`.
-- **Signifikansi Statistik:** Stacking Flow ($h_{\text{flow}}$) unggul signifikan atas LightGBM tunggal secara per-sampel (**52 vs 31 flow**, McNemar $p = 0{,}028$) dan memangkas serangan lolos (`86 → 70`), sedangkan fusi multimodal di Test setara dengan Flow-only ($p = 1{,}00$) karena cabang Flow telah mencapai ~99,9% pada subset ber-payload.
-- **Explainability (`S6-B`) & Deployment (`S6-C`):** TreeSHAP mengonfirmasi pendorong domain (`SYN Flag Count` → SYN Flood, `dstport_top_80` + `Idle Max` → Slowloris, `dstport_top_53` → DNS Flood, `dstport_top_22` → Dictionary Attack). Untuk *edge deployment* cepat, LightGBM tunggal (`0,95 ms`, `4,8 MB`) paling efisien; keduanya dapat dicoba interaktif melalui `streamlit run app/app.py`.
+- **Granularitas (`S6-A`):** Macro-F1 5 kategori robust mencapai **0,9981** (`S5-H1`/`h_flow`) hingga **0,9983** (`LightGBM`) dengan **0 kesalahan antar-kategori serangan** dan hanya `0–1` kesalahan intra-kategori — hampir 100% kesalahan terjadi murni pada batas `Benign ↔ Serangan`.
+- **Signifikansi Statistik:** Di Test Set, cabang Flow pada Track A (`S5-0A`) sudah mencapai akurasi `99,93%` (`Macro-F1 Robust 0,9969`), sehingga fusi multimodal `S5-H1` setara secara statistik dengan Flow-only (McNemar $p = 0{,}6250$), begitu pula $h_{\text{flow}}$ vs LightGBM tunggal pada Track B ($p = 0{,}6705$).
+- **Explainability (`S6-B`) & Deployment (`S6-C`):** TreeSHAP mengonfirmasi pendorong domain (`SYN Flag Count` → SYN Flood, `dstport_top_80` + `Idle Max` → Slowloris, `dstport_top_53` → DNS Flood, `dstport_top_22` → Dictionary Attack) serta proporsi `64% Flow / 36% Payload` pada `S5-L2`. Untuk *edge deployment* cepat, LightGBM tunggal (`1,13 ms p50`, `25.060 flow/dtk`) paling efisien; seluruh mode tersedia interaktif melalui `streamlit run app/app.py`.
 
 ---
 
