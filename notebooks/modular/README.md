@@ -32,7 +32,8 @@ Urutan pipeline modular mengikuti alur resmi repositori:
 * **Setting:** Internet **ON**, Accelerator **GPU T4**.
 * **Aksi:** klik **Save Version → Save & Run All**.
 * **Output (`/kaggle/working/s1_outputs/`):**
-  * `s1_best_config.json`, `s1_winner_payload.pt`, `s1_header_scaler.joblib` *(jika pemenang memakai fitur header)*, `s1_leaderboard.csv`, `s1_full_metrics.json`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s1-test/output`
+  * **Berkas:** `s1_best_config.json`, `s1_winner_payload.pt`, `s1_header_scaler.joblib` *(jika pemenang memakai fitur header)*, `s1_leaderboard.csv`, `s1_full_metrics.json`.
 
 #### 1B. `S2.ipynb` (Cabang Flow)
 * **Add Input:**
@@ -40,7 +41,8 @@ Urutan pipeline modular mengikuti alur resmi repositori:
 * **Setting:** Internet **ON** *(atau OFF jika sudah tidak butuh download)*, Accelerator **GPU T4** *(atau CPU)*.
 * **Aksi:** klik **Save Version → Save & Run All**.
 * **Output (`/kaggle/working/s2_outputs/`):**
-  * `s2_best_config.json`, `s2_feature_rankings.csv`, `flow_preprocessor_best.joblib`, `s2_factorial_results.csv`, `s2_per_class_metrics.csv`, `s2_ablation_results.csv`, dan grafik `.png`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s2-test/output`
+  * **Berkas:** `s2_best_config.json`, `s2_feature_rankings.csv`, `flow_preprocessor_best.joblib`, `s2_factorial_results.csv`, `s2_per_class_metrics.csv`, `s2_ablation_results.csv`, dan grafik `.png`.
 * **Catatan:** pemenang S2 dipilih berdasarkan `Macro_F1_Robust` (kelas dengan support Validation `>= 10`), diikuti `Macro_F1` dan `Benign_FPR` terendah.
 
 ---
@@ -54,7 +56,8 @@ Urutan pipeline modular mengikuti alur resmi repositori:
 * **Setting:** Internet **ON**, Accelerator **GPU T4** (`SMOKE = False`, `STANDALONE = False`).
 * **Aksi:** klik **Save Version → Save & Run All**.
 * **Output (`/kaggle/working/s3_outputs/`):**
-  * `s3_flow_leaderboard.csv`, `s3_payload_leaderboard.csv`, `s3_flow_base_models.joblib`, `s3_flow_mlp.pt`, `s3_flow_feature_meta.json`, `s3_s4_base_models.json`, `s3_payload_rf.joblib`, `s3_payload_dnn3.pt`, `s3_payload_cnn_lstm.pt`, `val_probs/*.npy`, `s3_summary.json`, `s3_full_metrics.json`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s3-test/output`
+  * **Berkas:** `s3_flow_leaderboard.csv`, `s3_payload_leaderboard.csv`, `s3_flow_base_models.joblib`, `s3_flow_mlp.pt`, `s3_flow_feature_meta.json`, `s3_s4_base_models.json`, `s3_payload_rf.joblib`, `s3_payload_dnn3.pt`, `s3_payload_cnn_lstm.pt`, `val_probs/*.npy`, `s3_summary.json`, `s3_full_metrics.json`.
 
 ---
 
@@ -66,7 +69,8 @@ Urutan pipeline modular mengikuti alur resmi repositori:
 * **Setting:** Internet **ON**, Accelerator **GPU T4** (`SMOKE = False`).
 * **Aksi:** klik **Save Version → Save & Run All**.
 * **Output (`/kaggle/working/s4_outputs/`):**
-  * `val_probs/best_flow_calibrated.npy`, `val_probs/best_payload_calibrated.npy`, `models/s4_payload_bytestackid.pt`, `models/flow_feature_engineer.joblib`, `models/s4_flow_meta.joblib`, `models/s4_temperatures.json`, `oof_probs/`, `s4_flow_leaderboard.csv`, `s4_payload_leaderboard.csv`, `s4_flow_mcnemar.csv`, `s4_calibration.csv`, `s4_summary.json`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s4-test/output`
+  * **Berkas:** `val_probs/best_flow_calibrated.npy`, `val_probs/best_payload_calibrated.npy`, `models/s4_payload_bytestackid.pt`, `models/flow_feature_engineer.joblib`, `models/s4_flow_meta.joblib`, `models/s4_temperatures.json`, `oof_probs/`, `s4_flow_leaderboard.csv`, `s4_payload_leaderboard.csv`, `s4_flow_mcnemar.csv`, `s4_calibration.csv`, `s4_summary.json`.
 
 ---
 
@@ -78,7 +82,8 @@ Urutan pipeline modular mengikuti alur resmi repositori:
 * **Setting:** Internet **ON**, Accelerator **GPU T4**.
 * **Aksi:** klik **Save Version → Save & Run All**.
 * **Output (`/kaggle/working/s5_outputs/`):**
-  * `s5_leaderboard.csv`, `s5_summary.json`, `s5_best_probs.npy`, `s5_e2_lgbm.joblib`, `s5_flow_fe.joblib`, `s5_intermediate_gated_nn.pt`, `s5_pooling_sensitivity.csv`, `s5_per_class_f1_delta.csv`, `s5_confusion_matrices.json`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s5-test/output`
+  * **Berkas:** `s5_leaderboard.csv`, `s5_summary.json`, `s5_best_probs.npy`, `s5_e2_lgbm.joblib`, `s5_flow_fe.joblib`, `s5_intermediate_gated_nn.pt`, `s5_pooling_sensitivity.csv`, `s5_per_class_f1_delta.csv`, `s5_confusion_matrices.json`.
 
 ---
 
@@ -96,17 +101,18 @@ Urutan pipeline modular mengikuti alur resmi repositori:
   * `SPLIT = "val"` — uji alur & cek reproduksi terhadap hasil `S4`/`S5` tanpa membuka test set (tersimpan ke `/kaggle/working/s6_valcheck/`).
   * `SPLIT = "test"` — evaluasi final resmi sekali buka pada test set (tersimpan ke `/kaggle/working/s6_outputs/`).
 * **Output (`/kaggle/working/s6_outputs/`):**
-  * `s6_preregistration.json`, `s6_final_results.csv`, `s6_significance.csv`, `s6_per_class_f1.csv`, `s6_confusion_H1.png`, `s6a_granularity_5class.csv`, `s6a_error_breakdown.csv`, `s6b_*` (TreeSHAP, Input×Gradient, transparansi fusi), `s6c_efficiency.csv`, `s6_summary.json`, dan `s6_full_metrics.json`.
+  * **Link Kaggle Output:** `https://www.kaggle.com/code/veryardiansyah/s6-test/output`
+  * **Berkas:** `s6_preregistration.json`, `s6_final_results.csv`, `s6_significance.csv`, `s6_per_class_f1.csv`, `s6_confusion_H1.png`, `s6a_granularity_5class.csv`, `s6a_error_breakdown.csv`, `s6b_*` (TreeSHAP, Input×Gradient, transparansi fusi), `s6c_efficiency.csv`, `s6_summary.json`, dan `s6_full_metrics.json`.
 
 ---
 
-## Ringkasan Matriks Input per Notebook
+## Ringkasan Matriks Input & Link Output Resmi Kaggle
 
-| Notebook | Input Wajib di Kaggle (`Add Input`) | Output Utama |
-| :--- | :--- | :--- |
-| `S1.ipynb` | `farelhasudungan/02-preprocessing` | `/kaggle/working/s1_outputs/` |
-| `S2.ipynb` | `farelhasudungan/02-preprocessing` | `/kaggle/working/s2_outputs/` |
-| `S3.ipynb` | `02-preprocessing`, Output `S1`, Output `S2` | `/kaggle/working/s3_outputs/` |
-| `S4.ipynb` | `02-preprocessing`, Output `S3` | `/kaggle/working/s4_outputs/` |
-| `S5.ipynb` | `02-preprocessing`, Output `S4` | `/kaggle/working/s5_outputs/` |
-| `S6.ipynb` | `02-preprocessing`, Output `S1`, `S2`, `S3`, `S4`, `S5` | `/kaggle/working/s6_outputs/` |
+| Notebook | Versi Berisi Output | Input Wajib di Kaggle (`Add Input`) | Link Output Resmi Kaggle |
+| :--- | :--- | :--- | :--- |
+| `S1.ipynb` | `S1-with output.ipynb` | [`farelhasudungan/02-preprocessing`](https://www.kaggle.com/code/farelhasudungan/02-preprocessing/output) | [`veryardiansyah/s1-test/output`](https://www.kaggle.com/code/veryardiansyah/s1-test/output) |
+| `S2.ipynb` | `S2-with output.ipynb` | [`farelhasudungan/02-preprocessing`](https://www.kaggle.com/code/farelhasudungan/02-preprocessing/output) | [`veryardiansyah/s2-test/output`](https://www.kaggle.com/code/veryardiansyah/s2-test/output) |
+| `S3.ipynb` | `S3-with output.ipynb` | `02-preprocessing`, `s1-test`, `s2-test` | [`veryardiansyah/s3-test/output`](https://www.kaggle.com/code/veryardiansyah/s3-test/output) |
+| `S4.ipynb` | `S4-with output.ipynb` | `02-preprocessing`, `s3-test` | [`veryardiansyah/s4-test/output`](https://www.kaggle.com/code/veryardiansyah/s4-test/output) |
+| `S5.ipynb` | `S5-with output.ipynb` | `02-preprocessing`, `s4-test` | [`veryardiansyah/s5-test/output`](https://www.kaggle.com/code/veryardiansyah/s5-test/output) |
+| `S6.ipynb` | `S6-with output.ipynb` | `02-preprocessing`, `s1-test` s.d. `s5-test` | [`veryardiansyah/s6-test/output`](https://www.kaggle.com/code/veryardiansyah/s6-test/output) |
