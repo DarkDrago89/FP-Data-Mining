@@ -32,7 +32,7 @@ from demo_engine import (
     resolve_models_dir,
 )
 from src.label_taxonomy import FINE_CLASSES_12, MACRO_CATEGORIES_5
-from src.pcap_analyzer import generate_sample_iot_pcap_bytes
+from src.pcap_analyzer import extract_flows_from_pcap_bytes, generate_sample_iot_pcap_bytes
 
 st.set_page_config(
     page_title="MultiFusion-IDS — IoT Intrusion Detection",
@@ -58,6 +58,55 @@ def get_sample_catalog():
         for f in files:
             catalog[f.name] = f.read_bytes()
     return catalog
+
+
+SCENARIO_DUMMY_PCAP = {
+    "Slowloris": "dummy_slowloris.pcap",
+    "DNS Flood": "dummy_dns_flood.pcap",
+    "Dictionary Attack": "dummy_dictionary_attack.pcap",
+    "Vulnerability Scan": "dummy_vulnerability_scan.pcap",
+    "SYN Flood": "dummy_syn_flood.pcap",
+    "Port Scan": "dummy_port_scan.pcap",
+    "ICMP Flood": "dummy_icmp_flood.pcap",
+    "Benign": "dummy_benign.pcap",
+}
+
+# 10 kolom simulator -> kolom CICFlowMeter yang dibaca model produksi (Idle Max tidak dipakai model deploy)
+SIM_TO_CIC = {
+    "Flow Duration (ms)": [("Flow Duration", 1000.0)],
+    "Total Fwd Packets": [("Total Fwd Packet", 1.0), ("Subflow Fwd Packets", 1.0)],
+    "Total Bwd Packets": [("Total Bwd packets", 1.0)],
+    "Packet Length Min (B)": [("Packet Length Min", 1.0)],
+    "Fwd Header Length (B)": [("Fwd Header Length", 1.0)],
+    "SYN Flag Count": [("SYN Flag Count", 1.0)],
+    "RST Flag Count": [("RST Flag Count", 1.0)],
+    "PSH Flag Count": [("PSH Flag Count", 1.0)],
+    "Dst Port": [("Dst Port", 1.0)],
+}
+
+
+@st.cache_data(show_spinner=False)
+def get_reference_flow(scenario_name):
+    """Flow pertama (1 baris, 89+ kolom CIC) + byte-freq P5c dari PCAP dummy kelas skenario; None bila tak ada."""
+    fname = SCENARIO_DUMMY_PCAP.get(scenario_name.split(" — ")[0])
+    if fname is None or not (SAMPLE_PCAP_DIR / fname).exists():
+        return None
+    flows_df, pooled_bf, _ = extract_flows_from_pcap_bytes((SAMPLE_PCAP_DIR / fname).read_bytes())
+    if len(flows_df) == 0:
+        return None
+    return flows_df.iloc[[0]].reset_index(drop=True), pooled_bf[0]
+
+
+def apply_simulator_overrides(ref_row, default_flow, custom_flow):
+    """Salin flow referensi; hanya fitur yang DIUBAH pengguna yang menimpa kolom CIC terkait."""
+    row = ref_row.copy()
+    for name, default_val, new_val in zip(DEMO_FLOW_FEATURES, default_flow, custom_flow):
+        row[name] = new_val
+        if abs(new_val - default_val) > 1e-9:
+            for cic_col, scale in SIM_TO_CIC.get(name, []):
+                if cic_col in row.columns:
+                    row[cic_col] = new_val * scale
+    return row
 
 
 def _render_payload_images(res, title_prefix=""):
@@ -139,9 +188,18 @@ def _render_pcap_analyzer_tab(models_bundle, mode_choice, alpha):
 
     with col_demo:
         st.markdown("**Sample Capture**")
+        sample_names = list(samples.keys())
+        # Production -> dummy campuran (bentuk flow ACI-IoT); Demo -> sampel bawaan (profil sintetis Demo)
+        preferred = (
+            "dummy_campuran_semua.pcap"
+            if models_bundle.get("engine_mode") == "production"
+            else "sample_iot_multifusion.pcap"
+        )
         sample_name = st.selectbox(
             "Sample / dummy capture",
-            list(samples.keys()),
+            sample_names,
+            index=sample_names.index(preferred) if preferred in sample_names else 0,
+            key=f"sample_choice_{models_bundle.get('engine_mode')}",
             help="File dummy_* meniru bentuk flow ACI-IoT-2023 per kelas (app/make_dummy_pcaps.py).",
         )
         sample_pcap_bytes = samples[sample_name]
@@ -440,31 +498,49 @@ def main():
         scenario = CURATED_SCENARIOS[scenario_name]
         st.caption(scenario["description"])
 
+        # Production: mulai dari flow CICFlowMeter lengkap (89 fitur) hasil parsing PCAP dummy kelas ini,
+        # bukan dari 10 angka saja — model produksi butuh header/window/IAT yang realistis.
+        ref = get_reference_flow(scenario_name) if is_prod else None
+        if ref is not None:
+            ref_row, ref_bf = ref
+            default_flow = [float(ref_row[c].iloc[0]) for c in DEMO_FLOW_FEATURES]
+            default_hex = str(ref_row["hex_payload"].iloc[0])
+            st.caption("Nilai awal = flow pertama dari `" + SCENARIO_DUMMY_PCAP[scenario_name.split(" — ")[0]] + "`.")
+        else:
+            default_flow, default_hex = list(scenario["flow"]), scenario["hex_payload"]
+        key_tag = "prod" if ref is not None else "demo"
+
         with st.expander("Edit Flow Features and Hex Payload", expanded=False):
             custom_flow = []
             for idx, feat_name in enumerate(DEMO_FLOW_FEATURES):
                 val = st.number_input(
                     feat_name,
                     min_value=0.0,
-                    value=float(scenario["flow"][idx]),
+                    value=float(default_flow[idx]),
                     format="%.2f",
-                    key=f"feat_{scenario_name}_{idx}",
+                    key=f"feat_{key_tag}_{scenario_name}_{idx}",
                 )
                 custom_flow.append(val)
 
             custom_hex = st.text_area(
                 "Packet Payload (Hex String; leave blank for zero-payload fallback)",
-                value=scenario["hex_payload"],
+                value=default_hex,
                 height=110,
-                key=f"hex_{scenario_name}",
+                key=f"hex_{key_tag}_{scenario_name}",
             )
 
+    sim_kwargs = {}
+    if ref is not None:
+        sim_kwargs["flow_row_df"] = apply_simulator_overrides(ref_row, default_flow, custom_flow)
+        if custom_hex.strip() == default_hex.strip():
+            sim_kwargs["precomputed_byte_freq"] = ref_bf  # payload tak diubah: pakai pooling P5c asli
     res = predict_single_sample(
         models_bundle,
         flow_vec=custom_flow,
         hex_payload=custom_hex,
         mode=mode_choice,
         alpha=alpha,
+        **sim_kwargs,
     )
 
     # -------------------------------------------------------------------------
