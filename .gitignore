@@ -57,3 +57,5 @@ tools/
 !app/model_bundle/
 !app/model_bundle/*.joblib
 .streamlit/secrets.toml
+!app/sample_pcaps/
+!app/sample_pcaps/*.pcap

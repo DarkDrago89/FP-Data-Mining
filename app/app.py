@@ -45,9 +45,19 @@ def get_models(force_demo=False):
     return build_demo_models(force_demo=force_demo)
 
 
+SAMPLE_PCAP_DIR = APP_DIR / "sample_pcaps"
+
+
 @st.cache_data(show_spinner=False)
-def get_sample_pcap():
-    return generate_sample_iot_pcap_bytes()
+def get_sample_catalog():
+    """Sampel bawaan (10 flow campuran) + PCAP dummy per kelas dari app/sample_pcaps/."""
+    catalog = {"sample_iot_multifusion.pcap": generate_sample_iot_pcap_bytes()}
+    if SAMPLE_PCAP_DIR.exists():
+        # campuran dulu, lalu per kelas (urut abjad)
+        files = sorted(SAMPLE_PCAP_DIR.glob("*.pcap"), key=lambda f: (not f.stem.startswith("dummy_campuran"), f.name))
+        for f in files:
+            catalog[f.name] = f.read_bytes()
+    return catalog
 
 
 def _render_payload_images(res, title_prefix=""):
@@ -118,7 +128,7 @@ def _render_pcap_analyzer_tab(models_bundle, mode_choice, alpha):
         "and runs MultiFusion-IDS inference with zero-payload fallback."
     )
 
-    sample_pcap_bytes = get_sample_pcap()
+    samples = get_sample_catalog()
 
     col_up, col_demo = st.columns([2.2, 1.0])
     with col_up:
@@ -129,14 +139,20 @@ def _render_pcap_analyzer_tab(models_bundle, mode_choice, alpha):
 
     with col_demo:
         st.markdown("**Sample Capture**")
+        sample_name = st.selectbox(
+            "Sample / dummy capture",
+            list(samples.keys()),
+            help="File dummy_* meniru bentuk flow ACI-IoT-2023 per kelas (app/make_dummy_pcaps.py).",
+        )
+        sample_pcap_bytes = samples[sample_name]
         use_sample = st.checkbox(
-            "Load built-in IoT sample capture",
+            "Analyze selected sample",
             value=(uploaded_file is None),
         )
         st.download_button(
             label="Download sample .pcap",
             data=sample_pcap_bytes,
-            file_name="sample_iot_multifusion.pcap",
+            file_name=sample_name,
             mime="application/vnd.tcpdump.pcap",
             width="stretch",
         )
@@ -165,7 +181,7 @@ def _render_pcap_analyzer_tab(models_bundle, mode_choice, alpha):
         active_name = uploaded_file.name
     elif use_sample:
         active_bytes = sample_pcap_bytes
-        active_name = "sample_iot_multifusion.pcap"
+        active_name = sample_name
 
     if active_bytes is None:
         st.info("Upload a .pcap / .pcapng capture or enable the built-in IoT sample capture above.")

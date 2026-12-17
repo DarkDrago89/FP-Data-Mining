@@ -75,3 +75,28 @@ URL: **https://kelompok8-fpdatamining.streamlit.app/** (dicek: keempat tab dan k
 6. **Tab S1–S6 Test Benchmarks.** Tabel resmi hasil test set S6 dan efisiensi.
 
 Membuat PCAP sendiri: `tcpdump -i <iface> -w uji.pcap` atau Wireshark (*File → Save As → pcap*). Perhatikan bahwa trafik baru berbeda distribusinya dengan ACI-IoT (lihat §3).
+
+### PCAP dummy untuk mencoba
+
+`app/sample_pcaps/` berisi PCAP dummy buatan `app/make_dummy_pcaps.py`. Bentuk flow-nya ditiru dari median flow
+ACI-IoT-2023 per kelas (header TCP, initial window, panjang payload, jeda antar-paket, port). Semua file bisa dipilih
+langsung di tab PCAP Analyzer (*Sample / dummy capture*) atau diunduh lalu diunggah ulang.
+
+| File | Isi | Prediksi engine Production |
+|---|---|---|
+| `dummy_campuran_semua.pcap` | 8 kelas × 6 flow (48 flow) | 48/48 benar (42 alert, 6 Benign) |
+| `dummy_benign.pcap` | TLS/443 perangkat IoT | Benign 15/15 |
+| `dummy_port_scan.pcap` | SYN (win 1024) → RST, port acak | Port Scan 15/15 |
+| `dummy_vulnerability_scan.pcap` | SYN (hdr 40, win 64240) → RST | Vulnerability Scan 15/15 |
+| `dummy_syn_flood.pcap` | 3 SYN retransmisi, tanpa balasan | SYN Flood 15/15 |
+| `dummy_slowloris.pcap` | header HTTP parsial ke port 80 | Slowloris 15/15 |
+| `dummy_dictionary_attack.pcap` | banner SSH/22 + FIN | Dictionary Attack 15/15 |
+| `dummy_dns_flood.pcap` | query DNS 28 B → respons 101 B | DNS Flood 15/15 |
+| `dummy_icmp_flood.pcap` | 2 echo request berjarak ~9 s | ICMP Flood 15/15 |
+
+Ping Sweep dan OS Scan tidak dibuat karena flow-nya identik dengan Port Scan di ACI-IoT (lihat §3). Engine *Demo*
+dilatih pada profil lain, sehingga untuk file dummy ini gunakan engine *Production*.
+
+Agar fitur PCAP sama dengan konvensi CICFlowMeter di ACI-IoT, `src/pcap_analyzer.py` diselaraskan:
+std memakai `ddof=1`, Init Win yang tidak ada diisi 0 (bukan -1), dan flow ICMP ditulis sebagai Protocol 0 tanpa
+panjang L4. Kolom tampilan `protocol` tetap "ICMP".

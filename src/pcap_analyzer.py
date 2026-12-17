@@ -444,6 +444,16 @@ def _canonical_key(src_ip: str, src_port: int, dst_ip: str, dst_port: int, proto
     return f"{ep2[0]}:{ep2[1]}<->{ep1[0]}:{ep1[1]}|{proto}"
 
 
+_ICMP_CIC_ZERO_COLS = (
+    "Total Length of Fwd Packet", "Total Length of Bwd Packet", "Fwd Packet Length Max", "Fwd Packet Length Min",
+    "Fwd Packet Length Mean", "Fwd Packet Length Std", "Bwd Packet Length Max", "Bwd Packet Length Min",
+    "Bwd Packet Length Mean", "Bwd Packet Length Std", "Flow Bytes/s", "Fwd Header Length", "Bwd Header Length",
+    "Packet Length Min", "Packet Length Max", "Packet Length Mean", "Packet Length Std", "Packet Length Variance",
+    "Average Packet Size", "Fwd Segment Size Avg", "Bwd Segment Size Avg", "Subflow Fwd Bytes", "Subflow Bwd Bytes",
+    "Fwd Seg Size Min",
+)
+
+
 def compute_byte_freq_256(raw_bytes: bytes) -> np.ndarray:
     """Compute Stage P1' full-MTU 256-bin normalized byte frequency vector."""
     if not raw_bytes:
@@ -579,7 +589,9 @@ def extract_flows_from_pcap_bytes(
             if len(values) == 0:
                 return 0.0, 0.0, 0.0, 0.0
             a = np.asarray(values, dtype=np.float64)
-            return float(a.min()), float(a.max()), float(a.mean()), float(a.std(ddof=0))
+            # CICFlowMeter (sumber fitur ACI-IoT-2023) memakai std sampel (ddof=1); 0 bila < 2 nilai
+            std = float(a.std(ddof=1)) if len(a) > 1 else 0.0
+            return float(a.min()), float(a.max()), float(a.mean()), std
 
         def _iat_us(ts_list):
             if len(ts_list) < 2:
@@ -716,8 +728,9 @@ def extract_flows_from_pcap_bytes(
                 "Subflow Fwd Packets": float(acc.fwd_pkts),
                 "Subflow Fwd Bytes": total_fwd_bytes,
                 "Subflow Bwd Bytes": total_bwd_bytes,
-                "FWD Init Win Bytes": float(acc.fwd_init_win),
-                "Bwd Init Win Bytes": float(acc.bwd_init_win),
+                # ACI-IoT-2023 mengisi 0 (bukan -1) bila arah tsb. tidak punya paket TCP
+                "FWD Init Win Bytes": float(max(0, acc.fwd_init_win)),
+                "Bwd Init Win Bytes": float(max(0, acc.bwd_init_win)),
                 "Fwd Act Data Pkts": float(acc.fwd_act_data_pkts),
                 "Fwd Seg Size Min": float(acc.fwd_min_hdr_len if acc.fwd_min_hdr_len < 999 else 0),
                 "Active Mean": 0.0,
@@ -732,6 +745,14 @@ def extract_flows_from_pcap_bytes(
         )
 
     flows_df = pd.DataFrame(rows)
+    if len(flows_df) > 0:
+        # ACI-IoT-2023 (CICFlowMeter) menulis flow ICMP sebagai Protocol 0 tanpa header/panjang L4.
+        # Kolom CIC diselaraskan agar model produksi melihat bentuk yang sama; kolom tampilan tetap "ICMP".
+        icmp_rows = flows_df["protocol_num"].isin([1, 58])
+        if icmp_rows.any():
+            zero_cols = [c for c in _ICMP_CIC_ZERO_COLS if c in flows_df.columns]
+            flows_df.loc[icmp_rows, zero_cols] = 0.0
+            flows_df.loc[icmp_rows, "Protocol"] = 0
     linked_flows = int(flows_df["has_payload"].sum()) if len(flows_df) > 0 else 0
     stats = {
         "total_frames": total_frames,
