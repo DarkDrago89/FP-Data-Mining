@@ -62,3 +62,16 @@ Pergeseran domain kedua: PCAP sampel bawaan app dan profil Manual Simulator adal
 masih sering memprediksi Benign. Karena itu sidebar app menyediakan pilihan **Model Engine**: *Production*
 (model ACI-IoT di atas) atau *Demo* (model kecil pada profil sintetis bawaan app, untuk peragaan UI).
 Tab **S1–S6 Test Benchmarks** tetap menampilkan hasil resmi S6 (test set sekali buka).
+
+## 4. App online & cara mencoba
+
+URL: **https://kelompok8-fpdatamining.streamlit.app/** (dicek: keempat tab dan kedua engine jalan).
+
+1. **Sidebar → Model Engine.** *Production* memakai model ACI-IoT asli. *Demo* memakai model profil sintetis, cocok untuk peragaan karena sampel PCAP terdeteksi sesuai label (9 dari 10 flow menjadi alert).
+2. **Sidebar → Deployment Profile.** Pilih *L2 Late Fusion + Fallback* (utama), *Payload-Only RF*, atau *Fast Edge (LightGBM saja)*. Penggeser α mengatur bobot flow vs payload.
+3. **Tab PCAP Analyzer.** Sampel bawaan langsung dianalisis. Unggah `.pcap/.pcapng` sendiri lewat **Upload** (maks. 200 MB), atau unduh sampelnya. Hasilnya: KPI (paket, flow, alert, flow ber-payload vs fallback), distribusi kelas, dan tabel flow yang bisa difilter lalu diekspor ke CSV. Di bawahnya ada **Flow Inspector**: pilih satu flow untuk melihat probabilitas cabang flow/payload/fusi, citra payload 16×16 dan 32×32, serta TreeSHAP lokal.
+4. **Tab Manual Flow Simulator.** Pilih *Reference Traffic Profile* di sidebar (Slowloris, DNS Flood, SYN Flood, …). Buka *Edit Flow Features and Hex Payload* untuk mengubah angka atau payload hex. Kosongkan payload untuk melihat rute *Zero-Payload Fallback*.
+5. **Tab Explainable AI.** Kontribusi TreeSHAP per fitur dan byte payload dominan untuk sampel simulator.
+6. **Tab S1–S6 Test Benchmarks.** Tabel resmi hasil test set S6 dan efisiensi.
+
+Membuat PCAP sendiri: `tcpdump -i <iface> -w uji.pcap` atau Wireshark (*File → Save As → pcap*). Perhatikan bahwa trafik baru berbeda distribusinya dengan ACI-IoT (lihat §3).
