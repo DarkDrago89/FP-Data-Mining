@@ -29,6 +29,7 @@ from demo_engine import (
     analyze_pcap_bytes,
     build_demo_models,
     predict_single_sample,
+    resolve_models_dir,
 )
 from src.label_taxonomy import FINE_CLASSES_12, MACRO_CATEGORIES_5
 from src.pcap_analyzer import generate_sample_iot_pcap_bytes
@@ -347,7 +348,21 @@ def main():
         "Multimodal IoT Network Intrusion Detection — Kelompok 8, Departemen Teknik Informatika ITS | Dataset: ACI-IoT-2023"
     )
 
-    models_bundle = get_models(force_demo=False)
+    force_demo = False
+    if resolve_models_dir() is not None:
+        with st.sidebar:
+            engine_choice = st.radio(
+                "Model Engine",
+                ["Production (ACI-IoT-2023)", "Demo (synthetic profiles)"],
+                help=(
+                    "Production: LightGBM flow + RF payload yang dilatih pada ACI-IoT-2023 (tanpa kolom Idle bertimestamp). "
+                    "Demo: model kecil yang dilatih pada profil trafik sintetis bawaan app; berguna untuk peragaan "
+                    "karena PCAP/skenario sintetis berbeda distribusi dengan flow CICFlowMeter ACI-IoT."
+                ),
+            )
+        force_demo = engine_choice.startswith("Demo")
+
+    models_bundle = get_models(force_demo=force_demo)
     is_prod = models_bundle.get("engine_mode") == "production"
 
     # -------------------------------------------------------------------------
@@ -355,13 +370,22 @@ def main():
     # -------------------------------------------------------------------------
     with st.sidebar:
         st.header("Inference Configuration")
+        has_e2 = models_bundle.get("s5_e2_model") is not None
         if is_prod:
             st.caption(
                 f"Active Models: ACI-IoT-2023 Production ({len(models_bundle['feature_names'])} flow features + 259-dim ByteStack Payload RF)"
             )
-            mode_options = ["multifusion", "late_l2", "payload_only", "fast_lgbm"]
+            if has_e2:
+                mode_options = ["multifusion", "late_l2", "payload_only", "fast_lgbm"]
+            else:
+                # Tanpa model S5-E2, mode utama = Late Fusion L2 (alpha dari validasi) + fallback
+                mode_options = ["multifusion", "payload_only", "fast_lgbm"]
             mode_labels = {
-                "multifusion": "S5-H1 Early Fusion + Fallback (Primary)",
+                "multifusion": (
+                    "S5-H1 Early Fusion + Fallback (Primary)"
+                    if has_e2
+                    else "S5-L2 Late Fusion + Fallback (Primary)"
+                ),
                 "late_l2": "S5-L2 Late Soft Voting (Adjustable alpha)",
                 "payload_only": "Payload-Only RF (ByteStack-ID 259-dim)",
                 "fast_lgbm": "Fast Edge Mode (Flow LightGBM · 0.95 ms)",
@@ -382,7 +406,7 @@ def main():
         )
 
         alpha_disabled = mode_choice not in ("multifusion", "late_l2") or (
-            is_prod and mode_choice == "multifusion"
+            is_prod and has_e2 and mode_choice == "multifusion"
         )
         alpha = st.slider(
             "Late Fusion Flow Weight (alpha)",

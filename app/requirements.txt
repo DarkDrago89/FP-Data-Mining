@@ -1,0 +1,13 @@
+# Dependensi DEPLOY (Streamlit Community Cloud) — dibaca lebih dulu daripada requirements.txt root
+# karena berada di folder entrypoint (app/). Tanpa torch/shap/xgboost/optuna: inferensi cukup
+# LightGBM + RandomForest, dan TreeSHAP memakai pred_contrib bawaan LightGBM.
+# scikit-learn & lightgbm DIPIN sama dengan versi saat model di-pickle (app/model_bundle/).
+streamlit==1.68.0
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+lightgbm==4.7.0
+joblib==1.6.0
+matplotlib==3.11.2

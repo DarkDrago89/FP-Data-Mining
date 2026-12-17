@@ -1,0 +1,24 @@
+{
+  "source": "pipeline lokal Kelompok 8 (notebooks 03-08), split train 70% ACI-IoT-2023",
+  "flow_model": "LightGBM deploy (128 pohon, S2 I2, tanpa Idle Mean/Std/Max/Min bertimestamp)",
+  "payload_model": "S3/S4 RandomForest ByteStack-ID 256 + 3 header",
+  "best_alpha_l2": 0.59,
+  "payload_temperature": 1.0,
+  "k_max_packets": 5,
+  "flow_validation": {
+    "with_idle": {
+      "drop_idle_timestamp_bug": false,
+      "n_features": 93,
+      "val_macro_f1_robust": 0.992223,
+      "val_macro_f1": 0.909538,
+      "fit_seconds": 28.1
+    },
+    "deploy_no_idle": {
+      "drop_idle_timestamp_bug": true,
+      "n_features": 89,
+      "val_macro_f1_robust": 0.726249,
+      "val_macro_f1": 0.665729,
+      "fit_seconds": 30.8
+    }
+  }
+}

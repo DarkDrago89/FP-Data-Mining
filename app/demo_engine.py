@@ -5,11 +5,12 @@ Provides:
   1. Curated ACI-IoT-2023 traffic scenarios (payload-rich & zero-payload attacks)
   2. Live hex -> ByteStack-ID 16x16 & Spatial 32x32 image conversion
   3. Fast cached LightGBM (Flow) + Random Forest (Payload) + Late Fusion & Fallback
-  4. Real local TreeSHAP explanations via `shap.TreeExplainer`
+  4. Real local TreeSHAP explanations via LightGBM built-in `pred_contrib` (exact TreeSHAP, no `shap` dependency)
   5. Official verified Test Set summary tables from docs/S6.md
 """
 
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -17,7 +18,6 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-import shap
 from lightgbm import LGBMClassifier
 from sklearn.ensemble import RandomForestClassifier
 
@@ -38,7 +38,39 @@ from src.label_taxonomy import (
 from src.pcap_analyzer import extract_flows_from_pcap_bytes, generate_sample_iot_pcap_bytes
 from src.pipeline_common import apply_temperature, to_12
 
-DEFAULT_MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
+REPO_MODELS_DIR = Path(__file__).resolve().parent.parent / "models"      # ekspor Kaggle 00_end_to_end (gitignored)
+BUNDLED_MODELS_DIR = Path(__file__).resolve().parent / "model_bundle"    # bundle ter-commit untuk Streamlit Cloud
+PRODUCTION_FILES = ("flow_engineer.joblib", "lgbm_flow.joblib", "rf_payload.joblib", "header_scaler.joblib")
+
+
+def resolve_models_dir():
+    """Urutan: env MFIDS_MODELS_DIR -> models/ (ekspor Kaggle lokal) -> app/model_bundle/ (deploy)."""
+    candidates = [os.environ.get("MFIDS_MODELS_DIR"), REPO_MODELS_DIR, BUNDLED_MODELS_DIR]
+    for cand in candidates:
+        if cand and all((Path(cand) / f).exists() for f in PRODUCTION_FILES):
+            return Path(cand)
+    return None
+
+
+DEFAULT_MODELS_DIR = resolve_models_dir() or REPO_MODELS_DIR
+
+
+class LightGBMTreeShap:
+    """Pengganti `shap.TreeExplainer` untuk LightGBM: TreeSHAP eksak via `booster_.predict(pred_contrib=True)`.
+
+    Mengembalikan array (n, n_features, n_classes) — bentuk yang sama dengan shap>=0.45 untuk multikelas,
+    sehingga kode pemanggil tidak berubah. Kolom bias (expected value) dibuang.
+    """
+
+    def __init__(self, model):
+        self.model = model
+
+    def shap_values(self, X):
+        X = np.asarray(X, dtype=np.float64)
+        contrib = self.model.booster_.predict(X, pred_contrib=True)
+        n_feat = X.shape[1]
+        n_cls = contrib.shape[1] // (n_feat + 1)
+        return contrib.reshape(X.shape[0], n_cls, n_feat + 1)[:, :, :n_feat].transpose(0, 2, 1)
 
 # 10 domain-interpretable flow features aligned with S6-B TreeSHAP top drivers
 DEMO_FLOW_FEATURES = [
@@ -240,13 +272,10 @@ def _patch_sklearn_compat(flow_eng, pay_model, hdr_scaler):
 
 def try_load_production_models(models_dir=None):
     """Auto-load real Kaggle-trained ACI-IoT-2023 models exported by 00_end_to_end_kaggle.ipynb if present."""
-    mdir = Path(models_dir) if models_dir is not None else DEFAULT_MODELS_DIR
-    required = [
-        "flow_engineer.joblib",
-        "lgbm_flow.joblib",
-        "rf_payload.joblib",
-        "header_scaler.joblib",
-    ]
+    mdir = Path(models_dir) if models_dir is not None else resolve_models_dir()
+    if mdir is None:
+        return None
+    required = list(PRODUCTION_FILES)
     if not mdir.exists() or not all((mdir / f).exists() for f in required):
         return None
 
@@ -262,7 +291,7 @@ def try_load_production_models(models_dir=None):
         with (mdir / "bundle_meta.json").open("r", encoding="utf-8") as f:
             meta = json.load(f)
 
-    explainer = shap.TreeExplainer(flow_model)
+    explainer = LightGBMTreeShap(flow_model)
     return {
         "engine_mode": "production",
         "models_dir": str(mdir),
@@ -361,7 +390,7 @@ def build_demo_models(models_dir=None, force_demo=False):
     )
     pay_model.fit(X_pay, y_pay)
 
-    explainer = shap.TreeExplainer(flow_model)
+    explainer = LightGBMTreeShap(flow_model)
     return {
         "engine_mode": "demo",
         "models_dir": None,

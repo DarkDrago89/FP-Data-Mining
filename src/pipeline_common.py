@@ -14,15 +14,22 @@ import time
 
 import numpy as np
 import pandas as pd
-import torch
-import torch.nn as nn
+try:
+    import torch
+    import torch.nn as nn
+    from torch.utils.data import DataLoader, TensorDataset
+except ImportError:  # deploy inferensi tanpa PyTorch (mis. Streamlit Cloud): kelas torch tetap terdefinisi, tak bisa dipakai
+    import types
+
+    torch = None
+    nn = types.SimpleNamespace(Module=object)
+    DataLoader = TensorDataset = None
 from imblearn.over_sampling import SMOTE, RandomOverSampler
 from imblearn.under_sampling import RandomUnderSampler
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import f1_score
 from sklearn.preprocessing import StandardScaler
-from torch.utils.data import DataLoader, TensorDataset
 
 from src.config import RANDOM_STATE
 from src.label_taxonomy import FINE_CLASSES_12

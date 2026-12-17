@@ -8,8 +8,14 @@ Implements all 3 multimodal fusion strategies:
 """
 
 import numpy as np
-import torch
-import torch.nn as nn
+try:
+    import torch
+    import torch.nn as nn
+except ImportError:  # deploy inferensi tanpa PyTorch (mis. Streamlit Cloud): kelas torch tetap terdefinisi, tak bisa dipakai
+    import types
+
+    torch = None
+    nn = types.SimpleNamespace(Module=object)
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score

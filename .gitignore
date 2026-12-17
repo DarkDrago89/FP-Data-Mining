@@ -52,3 +52,8 @@ docs/PREPROCESSING_RESULTS.md
 notebooks/*.py
 # Runner notebook lokal (di Kaggle pakai Save & Run All)
 tools/
+
+# Bundle model untuk deploy Streamlit Cloud (dikecualikan dari aturan *.joblib di atas)
+!app/model_bundle/
+!app/model_bundle/*.joblib
+.streamlit/secrets.toml
